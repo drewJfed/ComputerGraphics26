@@ -29,7 +29,7 @@
 
     let camera, scene, renderer;
     let car = [];
-    let lightBulb;
+    let lightBulb = [];
     let numberOfCars = 3;
 
     let camTime = 0;
@@ -37,7 +37,7 @@
     let dt = 0.03;
     let initCamSpeed = 0.003;
     let camdt = initCamSpeed;
-    let lights = [];
+    //let lights = [];
     let scale = 1.3;
 
     //let uniformsBody, uniformsWind, uniformsHead, uniformsBrake, uniformsWheels;
@@ -47,7 +47,9 @@
     const sharedLightUniforms = {
         time: { value: 0.0 },
         lightLoc1: { value: new THREE.Vector3(5.0, 5.0, 5.0) },
-        LightColor1: { value: new THREE.Vector3(1.0, 0.2, 1.0) }
+        LightColor1: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
+        lightLoc2: { value: new THREE.Vector3(5.0, 5.0, 5.0) },
+        LightColor2: { value: new THREE.Vector3(0.8, 0.8, 1.0) }
     };
 
     async function init() {
@@ -132,30 +134,42 @@
         }
         // ---------------------------
 
-        // Lightbulb
-        const bulb = new THREE.SphereGeometry();
-        // const bulbUniform = {
-        //     time:{value:0.0},
-        //     defaultColor: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
-        //     lightLoc1: { value: new THREE.Vector3(5.0, 5.0, 5.0) },
-        //     LightColor1: { value: new THREE.Vector3(1.0, 1.0, 1.0) }
-        // };
-        const bulbMaterial = new THREE.ShaderMaterial( {
-            side: THREE.DoubleSide,
-            uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(1.0, 1.0, 1.0) } }, sharedLightUniforms),
-            transparent: true,
-            vertexShader: lightPos,
-            fragmentShader: lightCode
-        });
-        lightBulb = new THREE.Mesh(bulb, bulbMaterial);
-        scene.add(lightBulb);
-        lightBulb.scale.set(0.25, 0.25, 0.25);
+        // -----Lightbulb---------------
+        for (let j = 0; j < 2; j++) {
+            const bulb = new THREE.SphereGeometry(0.25);
+            const bulbMaterial = new THREE.ShaderMaterial( {
+                side: THREE.DoubleSide,
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(1.0, 1.0, 1.0) } }, sharedLightUniforms),
+                transparent: true,
+                vertexShader: lightPos,
+                fragmentShader: lightCode
+            });
+            let lightBulbTemp = new THREE.Mesh(bulb, bulbMaterial);
+            scene.add(lightBulbTemp);
+            lightBulb.push(lightBulbTemp);
+        }
+        //lightBulb.scale.set(0.25, 0.25, 0.25);
+        // ----------------------------------
 
-        // Grid
+        // ---LightPole---------------------
+
+        // ---------------------------------
+
+        // ---Road -------------------------
+        const roadGeom = new THREE.PlaneGeometry();
+        // ---------------------------------
+
+        // ---Sidewalk ---------------------
+
+        // ---------------------------------
+    
+
+        // Grid ----------
         const gridSize = 15;
         const gridDivisions = 20;
         const gridHelper = new THREE.GridHelper(gridSize, gridDivisions);
         scene.add(gridHelper);
+        // -----------------------
 
         renderer = new THREE.WebGLRenderer({ antialias: true, canvas: can });
         renderer.setAnimationLoop(animate);
@@ -192,34 +206,44 @@
         });
     }
 
+    let ran = 10 * Math.random(); // constant random number for 2nd light delay
+
     function updatelights(dt) {
         lightTime += dt;
-        let lpos = lightTime % 50 - 25;
-        // Orbit the light position in a circle around the center
-        sharedLightUniforms.lightLoc1.value.x = 5.0;
+        let lpos = lightTime % 20 - 10;
+        let lpos2 = (lightTime + 5) % 20 - 10; // delay 2nd light
+        sharedLightUniforms.lightLoc1.value.x = 3.0;
         sharedLightUniforms.lightLoc1.value.z = 10 * lpos;
         sharedLightUniforms.lightLoc1.value.y = 7.0; 
 
-        lightBulb.position.x = 4.0;
-        lightBulb.position.z = 10 * lpos;
-        lightBulb.position.y = 7.0;
+        sharedLightUniforms.lightLoc2.value.x = 3.0;
+        sharedLightUniforms.lightLoc2.value.z = 10 * lpos2;
+        sharedLightUniforms.lightLoc2.value.y = 7.0; 
+
+        lightBulb[0].position.x = 3.0;
+        lightBulb[0].position.z = 10 * lpos;
+        lightBulb[0].position.y = 8.5;  // lightbulb slightly above light source to reflect light
+
+        lightBulb[1].position.x = 3.0;
+        lightBulb[1].position.z = 10 * lpos2;
+        lightBulb[1].position.y = 8.5;  // lightbulb slightly above light source to reflect light
     }
 
     function spinCamera(cdt) {
         camTime += cdt;
         camera.position.x = 12 * Math.cos(camTime);
         camera.position.z = 12 * Math.sin(camTime);
-        // point camera at center of road
+        // point camera at center 
         camera.lookAt(0, scale, 0);
     }
 
-    let totalTime = 0;
+    //let totalTime = 0;
 
     function animate() {
         updatelights(dt);
         spinCamera(camdt);
 
-        controls.update();   // doesn't work while spinCamera() runs
+        controls.update();   // doesn't work well while spinCamera() runs
 
         //totalTime += dt;
         // if (uniforms1) {
