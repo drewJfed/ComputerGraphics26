@@ -49,8 +49,10 @@
         lightLoc1: { value: new THREE.Vector3(5.0, 5.0, 5.0) },
         LightColor1: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
         lightLoc2: { value: new THREE.Vector3(5.0, 5.0, 5.0) },
-        LightColor2: { value: new THREE.Vector3(0.8, 0.8, 1.0) }
+        LightColor2: { value: new THREE.Vector3(0.0, 0.0, 1.0) }
     };
+
+    init();
 
     async function init() {
 
@@ -58,35 +60,40 @@
         const materials = {
             'carBody': new THREE.ShaderMaterial({
                 side: THREE.DoubleSide,
-                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(1.0, 1.0, 1.0) } }, sharedLightUniforms),
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.8, 0.8, 0.8) } }, 
+                    sharedLightUniforms, {transparency: {value: 1.0}}, {reflectiv: {value: 0.15}}),
                 transparent: true,
                 vertexShader: lightPos,
                 fragmentShader: lightCode
             }),
             'wind': new THREE.ShaderMaterial({
                 side: THREE.DoubleSide,
-                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.3, 0.6, 1.0) } }, sharedLightUniforms),
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.3, 0.3, 0.3) } }, 
+                    sharedLightUniforms, {transparency: {value: 0.5}}, {reflectiv: {value: 0.02}}),
                 transparent: true,
                 vertexShader: lightPos,
                 fragmentShader: lightCode
             }),
             'headlights': new THREE.ShaderMaterial({
                 side: THREE.DoubleSide,
-                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.3, 0.6, 1.0) } }, sharedLightUniforms),
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(1.0, 1.0, 0.0) } }, 
+                    sharedLightUniforms, {transparency: {value: 1.0}}, {reflectiv: {value: 0.05}}),
                 transparent: true,
                 vertexShader: lightPos,
                 fragmentShader: lightCode
             }),
             'brakeLights': new THREE.ShaderMaterial({
                 side: THREE.DoubleSide,
-                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.3, 0.6, 1.0) } }, sharedLightUniforms),
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(1.0, 0.2, 0.3) } }, 
+                    sharedLightUniforms, {transparency: {value: 1.0}}, {reflectiv: {value: 0.15}}),
                 transparent: true,
                 vertexShader: lightPos,
                 fragmentShader: lightCode
             }),
             'wheels': new THREE.ShaderMaterial({
                 side: THREE.DoubleSide,
-                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.2, 0.2, 0.2) } }, sharedLightUniforms),
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.2, 0.2, 0.2) } }, 
+                    sharedLightUniforms, {transparency: {value: 1.0}}, {reflectiv: {value: 0.5}}),
                 transparent: true,
                 vertexShader: lightPos,
                 fragmentShader: lightCode
@@ -135,11 +142,13 @@
         // ---------------------------
 
         // -----Lightbulb---------------
+        let bulbScale = 0.25;
         for (let j = 0; j < 2; j++) {
-            const bulb = new THREE.SphereGeometry(0.25);
+            const bulb = new THREE.SphereGeometry(bulbScale);
             const bulbMaterial = new THREE.ShaderMaterial( {
                 side: THREE.DoubleSide,
-                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(1.0, 1.0, 1.0) } }, sharedLightUniforms),
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(1.0, 1.0, 1.0) } }, 
+                    sharedLightUniforms, {transparency: {value: 0.9}}, {reflectiv: {value: 0.12}}),
                 transparent: true,
                 vertexShader: lightPos,
                 fragmentShader: lightCode
@@ -148,7 +157,6 @@
             scene.add(lightBulbTemp);
             lightBulb.push(lightBulbTemp);
         }
-        //lightBulb.scale.set(0.25, 0.25, 0.25);
         // ----------------------------------
 
         // ---LightPole---------------------
@@ -172,6 +180,7 @@
         // -----------------------
 
         renderer = new THREE.WebGLRenderer({ antialias: true, canvas: can });
+        initLights();
         renderer.setAnimationLoop(animate);
 
         controls = new OrbitControls( camera, renderer.domElement );
@@ -206,27 +215,72 @@
         });
     }
 
-    let ran = 10 * Math.random(); // constant random number for 2nd light delay
-
-    function updatelights(dt) {
-        lightTime += dt;
-        let lpos = lightTime % 20 - 10;
-        let lpos2 = (lightTime + 5) % 20 - 10; // delay 2nd light
+    function initLights() {
         sharedLightUniforms.lightLoc1.value.x = 3.0;
-        sharedLightUniforms.lightLoc1.value.z = 10 * lpos;
-        sharedLightUniforms.lightLoc1.value.y = 7.0; 
+        sharedLightUniforms.lightLoc1.value.y = 7.0;
+        sharedLightUniforms.lightLoc1.value.z = -10;
 
         sharedLightUniforms.lightLoc2.value.x = 3.0;
-        sharedLightUniforms.lightLoc2.value.z = 10 * lpos2;
-        sharedLightUniforms.lightLoc2.value.y = 7.0; 
+        sharedLightUniforms.lightLoc2.value.y = 7.0;
+        sharedLightUniforms.lightLoc2.value.z = -90;
 
         lightBulb[0].position.x = 3.0;
-        lightBulb[0].position.z = 10 * lpos;
-        lightBulb[0].position.y = 8.5;  // lightbulb slightly above light source to reflect light
+        lightBulb[0].position.z = -10;
+        lightBulb[0].position.y = 7.5;  // lightbulb slightly above light source to reflect light
 
         lightBulb[1].position.x = 3.0;
-        lightBulb[1].position.z = 10 * lpos2;
-        lightBulb[1].position.y = 8.5;  // lightbulb slightly above light source to reflect light
+        lightBulb[1].position.z = -90;
+        lightBulb[1].position.y = 7.5;  // lightbulb slightly above light source to reflect light
+    }
+
+    function lightUpdate(dt) {
+        let Ldt = 10*dt;
+
+        if(sharedLightUniforms.lightLoc1.value.z > 100) { // move light back to start once at end
+            sharedLightUniforms.lightLoc1.value.z = -100;
+            lightBulb[0].position.z = -100;
+        }
+
+        if(sharedLightUniforms.lightLoc2.value.z > 100) { // move light back to start once at end
+            sharedLightUniforms.lightLoc2.value.z = -100;
+            lightBulb[1].position.z = -100;
+        }
+        
+        sharedLightUniforms.lightLoc1.value.z += Ldt;
+        sharedLightUniforms.lightLoc2.value.z += Ldt;
+
+        lightBulb[0].position.z += Ldt;
+        lightBulb[1].position.z += Ldt;
+
+        //Randomize color
+
+        // 30% chance of white light
+        if(Math.random() < 0.3) {
+            sharedLightUniforms.LightColor1.value.x = 1.0;
+            sharedLightUniforms.LightColor1.value.y = 1.0;
+            sharedLightUniforms.LightColor1.value.z = 1.0;
+        } else {
+            if(sharedLightUniforms.lightLoc1.value.z < -99) {
+                let r = Math.random();
+                let g = Math.random();
+                let b = Math.random();
+
+                sharedLightUniforms.LightColor1.value.x = r;
+                sharedLightUniforms.LightColor1.value.y = g;
+                sharedLightUniforms.LightColor1.value.z = b;
+            }
+        }
+
+        if(sharedLightUniforms.lightLoc2.value.z < -99) {
+            let re = Math.random();
+            let gr = Math.random();
+            let bl = Math.random();
+
+            sharedLightUniforms.LightColor2.value.x = re;
+            sharedLightUniforms.LightColor2.value.y = gr;
+            sharedLightUniforms.LightColor2.value.z = bl;
+        }
+
     }
 
     function spinCamera(cdt) {
@@ -237,23 +291,15 @@
         camera.lookAt(0, scale, 0);
     }
 
-    //let totalTime = 0;
-
     function animate() {
-        updatelights(dt);
+        lightUpdate(dt);
         spinCamera(camdt);
 
         controls.update();   // doesn't work well while spinCamera() runs
 
-        //totalTime += dt;
-        // if (uniforms1) {
-        //     uniforms1.time.value = totalTime;
-        // }
-
         renderer.render(scene, camera);
     }
 
-    init();
 </script>
 
 <style>
