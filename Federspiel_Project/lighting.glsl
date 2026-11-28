@@ -34,7 +34,7 @@ void main() {
 
     vec3 color2 = diffuse2 * defaultColor;
 
-    float angle2 = dot(our_norm, direction) / length(direction2);
+    float angle2 = dot(our_norm, direction2) / length(direction2);
     // --------------------
 
 

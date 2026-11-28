@@ -32,9 +32,11 @@
     let lightBulb = [];
     let numberOfCars = 3;
 
+    let carSpeed = 1.0;
+
     let camTime = 0;
     let lightTime = 0;
-    let dt = 0.03;
+    let dt = carSpeed * 0.03;
     let initCamSpeed = 0.003;
     let camdt = initCamSpeed;
     //let lights = [];
@@ -213,6 +215,8 @@
                 camera.position.y -= 1;
             }
         });
+
+        //
     }
 
     function initLights() {
