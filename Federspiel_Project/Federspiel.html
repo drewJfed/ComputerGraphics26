@@ -23,14 +23,17 @@
         }
     }
 
-    const lightCode=await getContent("./lighting.glsl");
+    const lightCode= await getContent("./lighting.glsl");
     const lightPos = await getContent("./lightPositions.glsl");
 
 
     let camera, scene, renderer;
     let car = [];
     let lightBulb = [];
-    let numberOfCars = 3;
+    let roadTile = [];
+
+    let numberOfCars = 1;
+    let numRoadTiles = 10;
 
     let carSpeed = 1.0;
 
@@ -42,8 +45,6 @@
     //let lights = [];
     let scale = 1.3;
 
-    //let uniformsBody, uniformsWind, uniformsHead, uniformsBrake, uniformsWheels;
-
     let controls;
 
     const sharedLightUniforms = {
@@ -54,6 +55,26 @@
         LightColor2: { value: new THREE.Vector3(0.0, 0.0, 1.0) }
     };
 
+    const roadGeom = new THREE.PlaneGeometry(14,14);
+    const roadTexture = new THREE.TextureLoader().load('texture/roadTexture.jpg');
+    roadTexture.colorSpace = THREE.SRGBColorSpace;
+    const roadMat = new THREE.ShaderMaterial({
+        side: THREE.DoubleSide,
+        uniforms: Object.assign(
+            {
+                defaultColor: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
+                map: { value: roadTexture },
+                useTexture: { value: 1.0 },
+                transparency: { value: 1.0 },
+                reflectiv: { value: 0.2 }
+            },
+            sharedLightUniforms
+        ),
+        transparent: true,
+        vertexShader: lightPos,
+        fragmentShader: lightCode
+    });
+
     init();
 
     async function init() {
@@ -62,16 +83,17 @@
         const materials = {
             'carBody': new THREE.ShaderMaterial({
                 side: THREE.DoubleSide,
-                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.8, 0.8, 0.8) } }, 
-                    sharedLightUniforms, {transparency: {value: 1.0}}, {reflectiv: {value: 0.15}}),
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.3, 0.3, 0.6) } }, 
+                    sharedLightUniforms, {transparency: {value: 1.0}}, {reflectiv: {value: 0.15}},
+                    {map: {value: null}}, {useTexture: {value: 0.0}}),
                 transparent: true,
                 vertexShader: lightPos,
                 fragmentShader: lightCode
             }),
             'wind': new THREE.ShaderMaterial({
                 side: THREE.DoubleSide,
-                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.3, 0.3, 0.3) } }, 
-                    sharedLightUniforms, {transparency: {value: 0.5}}, {reflectiv: {value: 0.02}}),
+                uniforms: Object.assign({ defaultColor: { value: new THREE.Vector3(0.5, 0.3, 0.5) } }, 
+                    sharedLightUniforms, {transparency: {value: 0.3}}, {reflectiv: {value: 0.04}}),
                 transparent: true,
                 vertexShader: lightPos,
                 fragmentShader: lightCode
@@ -111,8 +133,7 @@
                     if (child.isMesh) {
                         console.log("Groups found in geometry:", child.geometry.groups);
 
-                        // Map your shaders into an array corresponding to materialIndex 0 -> 4 
-                        // (Make sure the order matches how they appear in your .obj file)
+                        // Map shaders into an array corresponding to materialIndex 0 -> 4 
                         child.material = [
                             materials['carBody'],       // maps to materialIndex: 0
                             materials['wind'],          // maps to materialIndex: 1
@@ -166,7 +187,7 @@
         // ---------------------------------
 
         // ---Road -------------------------
-        const roadGeom = new THREE.PlaneGeometry();
+        initRoad();
         // ---------------------------------
 
         // ---Sidewalk ---------------------
@@ -175,10 +196,10 @@
     
 
         // Grid ----------
-        const gridSize = 15;
-        const gridDivisions = 20;
-        const gridHelper = new THREE.GridHelper(gridSize, gridDivisions);
-        scene.add(gridHelper);
+        // const gridSize = 15;
+        // const gridDivisions = 10;
+        // const gridHelper = new THREE.GridHelper(gridSize, gridDivisions);
+        // scene.add(gridHelper);
         // -----------------------
 
         renderer = new THREE.WebGLRenderer({ antialias: true, canvas: can });
@@ -216,7 +237,37 @@
             }
         });
 
-        //
+        // change driving speed 
+        document.body.addEventListener('keydown', (ev) => {
+            ev.preventDefault();
+            if (ev.key == "w") {
+                dt += 0.01;
+            }
+        });
+        document.body.addEventListener('keydown', (ev) => {
+            ev.preventDefault();
+            if (ev.key == "s") {
+                if(dt >+ 0.0) {dt -= 0.01;}
+            }
+        });
+
+        // move car left and right
+        document.body.addEventListener('keydown', (ev) => {
+            ev.preventDefault();
+            if (ev.key == "a") {
+                for(let c = 0; c < numberOfCars ; c++){
+                    if(car[c].position.x > -7.5) {car[c].position.x -= 0.25;}
+                }
+            }
+        });
+        document.body.addEventListener('keydown', (ev) => {
+            ev.preventDefault();
+            if (ev.key == "d") {
+                for(let c = 0; c < numberOfCars ; c++){
+                    if(car[c].position.x < 1) {car[c].position.x += 0.25;}
+                }
+            }
+        });
     }
 
     function initLights() {
@@ -287,6 +338,29 @@
 
     }
 
+    function initRoad() {
+        for(let r = 0; r < numRoadTiles; r++) {
+            roadTile[r] = new THREE.Mesh(roadGeom, roadMat);
+            scene.add(roadTile[r]);
+            roadTile[r].rotation.x = -Math.PI / 2;
+            roadTile[r].position.x = -3;
+            roadTile[r].position.z = 14*r - 70;
+        }
+    }
+
+    function updateRoad(dt) {
+        let Rdt = 10*dt;
+        let positionBuffer;
+        for(let t = 0; t < numRoadTiles; t++){
+            if(roadTile[t].position.z >= 70) {
+                positionBuffer = roadTile[t].position.z - 70;
+                roadTile[t].position.z = -70 + positionBuffer; // postionBuffer fixes cracks in road
+            }
+
+            roadTile[t].position.z += Rdt;
+        }
+    }
+
     function spinCamera(cdt) {
         camTime += cdt;
         camera.position.x = 12 * Math.cos(camTime);
@@ -297,6 +371,7 @@
 
     function animate() {
         lightUpdate(dt);
+        updateRoad(dt);
         spinCamera(camdt);
 
         controls.update();   // doesn't work well while spinCamera() runs
