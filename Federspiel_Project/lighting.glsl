@@ -13,7 +13,7 @@ uniform float useTexture; // ^
 varying vec3 our_pos;
 
 float xVal = 1.9;
-float zVal = 3.0;
+float zVal = 3.5;
 
 float Shadow(){
     
